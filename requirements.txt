@@ -1,5 +1,6 @@
 faster-whisper
-yt-dlp[default]
+# >= 2026.11.23 fixes YouTube's "n challenge" error (needs Python 3.11)
+yt-dlp[default]>=2026.11.23
 transformers
 sentencepiece
 protobuf
