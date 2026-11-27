@@ -47,9 +47,17 @@ def build_dub(ws, lang: str, total_seconds: float) -> None:
         write_silence(out, int(total_seconds * rate) - position)
 
 
+def probe_codec(path, stream: str) -> str:
+    """Codec of the first stream of a kind, e.g. 'h264' for stream 'v', 'aac' for 'a'."""
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", f"{stream}:0",
+         "-show_entries", "stream=codec_name", "-of", "csv=p=0", str(path)],
+        check=True, capture_output=True, text=True,
+    )
+    return out.stdout.strip()
+
+
 def run(ws, job, targets, output_name=None, single_audio=False, fmt="mkv"):
-    if fmt != "mkv":
-        raise NotImplementedError(f"--format {fmt} is not supported yet")
     src = job["source_lang"]
     targets = [t for t in targets if t != src]
     # Keep the original audio unless --single-audio. Exception: if the only target is the
@@ -65,7 +73,10 @@ def run(ws, job, targets, output_name=None, single_audio=False, fmt="mkv"):
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(ws.source_video)]
     for tgt in targets:
         cmd += ["-i", str(ws.dub(tgt))]
+    # MKV holds the subtitles; browsers ignore subtitles inside an MP4 (they get .vtt files)
     subs = [(src, ws.transcript_srt(src))] + [(t, ws.translation_srt(t)) for t in targets]
+    if fmt == "mp4":
+        subs = []
     for _, path in subs:
         cmd += ["-i", str(path)]
 
@@ -77,10 +88,18 @@ def run(ws, job, targets, output_name=None, single_audio=False, fmt="mkv"):
     for i in range(len(subs)):
         cmd += ["-map", f"{1 + len(targets) + i}:s"]
 
-    # Copy video (and original audio if kept), encode dubs to AAC
-    cmd += ["-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-c:s", "srt"]
-    if keep_original:
+    # Copy what the format can hold as is, encode the rest. Browsers need H.264 video
+    # and AAC audio in an MP4, so other codecs (e.g. VP9/Opus from webm) are re-encoded.
+    copy_video = fmt == "mkv" or probe_codec(ws.source_video, "v") == "h264"
+    copy_original = fmt == "mkv" or probe_codec(ws.source_video, "a") == "aac"
+    cmd += ["-c:v", "copy" if copy_video else "libx264"]
+    cmd += ["-c:a", "aac", "-b:a", "160k"]
+    if keep_original and copy_original:
         cmd += ["-c:a:0", "copy"]
+    if fmt == "mkv":
+        cmd += ["-c:s", "srt"]
+    else:
+        cmd += ["-movflags", "+faststart"]  # index at the start: browsers can play while loading
 
     first_dub = 0
     if keep_original:
@@ -92,7 +111,7 @@ def run(ws, job, targets, output_name=None, single_audio=False, fmt="mkv"):
         cmd += [f"-metadata:s:s:{i}", f"language={lang}"]
 
     name = safe_filename(output_name or job.get("title", "output"))
-    output = ws.root / f"{name}.mkv"
+    output = ws.root / f"{name}.{fmt}"
     cmd.append(str(output))
     subprocess.run(cmd, check=True)
     job["outputs"] = [output.name]
