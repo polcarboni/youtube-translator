@@ -40,7 +40,9 @@ if ! scripts/smoke-test.sh "$NAME:$TAG"; then
     exit 1
 fi
 
-previous=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' \
-    "$NAME:stable" 2>/dev/null || echo "none")
+previous="none"
+if docker image inspect "$NAME:stable" >/dev/null 2>&1; then
+    previous=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$NAME:stable")
+fi
 docker tag "$NAME:$TAG" "$NAME:stable"
 echo "== $NAME:stable is now $TAG (was: $previous)"
