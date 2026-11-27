@@ -1,7 +1,9 @@
 import logging
+import math
 from pathlib import Path
 
 import yt_dlp
+from yt_dlp.utils import download_range_func
 
 from app.job import Job
 from app.workspace import Workspace
@@ -9,8 +11,21 @@ from app.workspace import Workspace
 logger = logging.getLogger("download")
 
 
-def run(url: str, videos_root: Path) -> str:
-    """Download the video to <videos_root>/<id>/source.mp4 and return the video id."""
+def check_range(start: float, end: float | None, length: float | None):
+    """Fit start/end to the video length. Returns (start, end) in seconds."""
+    if length is None:  # unknown length (e.g. a live stream): trust the values
+        return start, end
+    if start >= length:
+        raise ValueError(f"--start ({start:g}s) is beyond the end of the video ({length:g}s)")
+    if end is not None and end > length:
+        logger.warning("--end (%gs) is beyond the end of the video, using %gs", end, length)
+    if end is None or end > length:
+        end = length
+    return start, end
+
+
+def run(url: str, videos_root: Path, start: float = 0.0, end: float | None = None) -> str:
+    """Download start..end of the video to <videos_root>/<id>/source.mp4, return the video id."""
     options = {
         # Prefer mp4 video + m4a audio; fall back to the best available
         "format": "bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=1080]+ba/b",
@@ -22,14 +37,22 @@ def run(url: str, videos_root: Path) -> str:
     }
 
     with yt_dlp.YoutubeDL(options) as ydl:
-        info = ydl.extract_info(url, download=True)
+        info = ydl.extract_info(url, download=False)  # info only, no video data yet
+        length = info.get("duration")
+        start, end = check_range(start, end, length)
+        if start > 0 or end != length:  # only part of the video
+            ydl.params["download_ranges"] = download_range_func(None, [(start, end or math.inf)])
+            ydl.params["force_keyframes_at_cuts"] = True  # cut exactly at start/end
+        ydl.process_ie_result(info, download=True)
 
     video_id = info["id"]
     ws = Workspace(videos_root / video_id)
     job = Job(ws.job_file)
     job["url"] = url
     job["title"] = info.get("title", video_id)
-    job["duration"] = info.get("duration")
+    job["start"] = start
+    job["end"] = end
+    job["duration"] = end - start if end is not None else None  # length of the clip
 
     logger.info("Downloaded '%s' -> %s", job["title"], ws.source_video)
     return video_id

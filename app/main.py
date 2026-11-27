@@ -46,7 +46,10 @@ def main():
     setup_logging()
 
     logger.info("Download")
-    video_id = download.run(args.url, VIDEOS_ROOT)
+    try:
+        video_id = download.run(args.url, VIDEOS_ROOT, args.start, args.end)
+    except ValueError as e:  # range doesn't fit the video
+        parser.error(str(e))
 
     ws = Workspace(VIDEOS_ROOT / video_id)
     job = Job(ws.job_file)
