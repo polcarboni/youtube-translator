@@ -83,4 +83,5 @@ def run(ws, job, targets, output_name=None):
     output = ws.root / f"{name}.mkv"
     cmd.append(str(output))
     subprocess.run(cmd, check=True)
+    job["outputs"] = [output.name]
     logger.info("Output: %s", output)
