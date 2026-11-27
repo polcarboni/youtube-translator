@@ -1,13 +1,19 @@
+# youtube-translator
+
+Dubs and subtitles videos into other languages, fully local on an NVIDIA Jetson:
+download (yt-dlp, any site it supports) → transcribe (faster-whisper) → translate
+(NLLB-200 on CTranslate2) → speak (Piper TTS) → MKV or browser-ready MP4 + WebVTT.
+
 # Requirements and Settings
 
-The current configration is not portable and requires the following configuration:
+The setup is specific to NVIDIA Jetson (Orin) and needs the following:
 
 Tested on:
 - Jetson Orin NX, L4T R36.5.2 (Jetpack 6.x)
 - Base Image: `nvcr.io/nvidia/l4t-jetpack:r36.4.0`
-- CUDA 12.6, cuDNN 9, Python 3.10 (containerized)
-- CTranslate2 4.8.5 built from source (CUDA arch 87), CMake from pip (>=3.27,<4)
-- ffmpeg 4.4.2 (Ubuntu apt), yt-dlp 2026.10.21
+- CUDA 12.6, cuDNN 9, Python 3.11 from the deadsnakes PPA (containerized)
+- CTranslate2 4.9.0 built from source (CUDA arch 87), CMake from pip (>=3.27,<4)
+- ffmpeg 4.4.2 (Ubuntu apt), yt-dlp 2026.11.23
 
 # Installation
 
@@ -61,10 +67,6 @@ docker run --rm youtube-translator python -c "import ctranslate2 as c; print(c._
 Expected: `4.8.5 1 {... 'float16', 'int8_float16' ...}`
 
 
-## Add an Huggingface Token for faster download
-
-...
-
 ## Usage
 
 Translate a video (any site supported by yt-dlp) to German and Italian:
@@ -94,11 +96,34 @@ changes need no rebuild:
 docker compose -f docker-compose.dev.yml run --rm translator --url ... --targets de
 ```
 
+## Testing a build
+
+```bash
+scripts/smoke-test.sh --live                        # current ./app code on the :dev image
+scripts/smoke-test.sh youtube-translator:v0.1.0     # an image exactly as built
+```
+
+It translates the first 10 s of a short video and checks the output. Exit code 0 = passed.
+
+## Releases
+
+```bash
+git tag v0.1.0
+scripts/release.sh v0.1.0
+```
+
+Builds `youtube-translator:v0.1.0` from the tagged commit, runs the smoke test, and only if
+it passes tags it as `youtube-translator:stable`, the version other programs should use.
+A failed release leaves `:stable` unchanged. Rollback:
+`docker tag youtube-translator:<older tag> youtube-translator:stable`.
+
+Exit codes of the translator: `0` done, `2` invalid options, `1` failed (e.g. video
+unavailable). The produced files are listed in `data/videos/<id>/job.json` under `outputs`.
+
 ## Gotchas
 - Ubuntu 22.04 ships CMake 3.22 and CTranslate2 needs >=3.24, so CMake is installed via pip.
 - Don't put `ctranslate2` in `requirements.txt`, pip could replace the CUDA build with a PyPI wheel.
 - Don't copy exact pins from another machine (`av==18.1.0` didn't exist for Python 3.10).
 
 ## Not tested yet
-- Whisper medium end to end (download + GPU inference)
 - Other JetPack versions or other Jetson models (Orin Nano/AGX may need a different `CMAKE_CUDA_ARCHITECTURES`, 87 is for Orin)
