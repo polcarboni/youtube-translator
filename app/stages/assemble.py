@@ -82,9 +82,8 @@ def run(ws, job, targets, output_name=None, single_audio=False, fmt="mkv"):
     for tgt in targets:
         cmd += ["-i", str(ws.dub(tgt))]
     # MKV holds the subtitles; browsers ignore subtitles inside an MP4 (they get .vtt files)
-    subs = [(src, ws.transcript_srt(src))] + [(t, ws.translation_srt(t)) for t in targets]
-    if fmt == "mp4":
-        subs = []
+    srt_files = [(src, ws.transcript_srt(src))] + [(t, ws.translation_srt(t)) for t in targets]
+    subs = srt_files if fmt == "mkv" else []
     for _, path in subs:
         cmd += ["-i", str(path)]
 
@@ -122,5 +121,13 @@ def run(ws, job, targets, output_name=None, single_audio=False, fmt="mkv"):
     output = ws.root / f"{name}.{fmt}"
     cmd.append(str(output))
     subprocess.run(cmd, check=True)
-    job["outputs"] = [output.name]
+    outputs = [output.name]
+
+    if fmt == "mp4":
+        # Browsers show subtitles only from separate WebVTT files: <name>.<lang>.vtt
+        for lang, srt in srt_files:
+            vtt = ws.root / f"{name}.{lang}.vtt"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(srt), str(vtt)], check=True)
+            outputs.append(vtt.name)
+    job["outputs"] = outputs
     logger.info("Output: %s", output)
