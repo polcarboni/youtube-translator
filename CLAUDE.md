@@ -8,7 +8,8 @@ download (yt-dlp) → transcribe (faster-whisper, CUDA) → segment → translat
 (NLLB-200 on CTranslate2) → synthesize (Piper TTS) → assemble (ffmpeg)
 
 Output goes to `/data/videos/<video_id>/`: transcripts/translations (`.jsonl`, `.srt`),
-`dub.<lang>.wav`, and an `.mkv` (video + original audio [default] + dubs + subtitles).
+`dub.<lang>.wav`, and `<name>.mkv` (all tracks) or `<name>.mp4` + `<name>.<lang>.vtt`
+(`--format mp4`, for browsers). `job.json` lists the produced files under `outputs`.
 
 ## Layout
 | Path | What |
@@ -21,10 +22,26 @@ Output goes to `/data/videos/<video_id>/`: transcripts/translations (`.jsonl`, `
 | `config/default.env` | Operator settings (models, devices, limits) |
 | `config/voices.yaml` | Piper voice per language |
 | `docker/Dockerfile` | Base `l4t-jetpack:r36.4.0`, CTranslate2 built from source |
+| `scripts/smoke-test.sh` | Short end-to-end run + checks (`--live` = current `./app`) |
+| `scripts/release.sh` | Tag → image `:vX.Y.Z` → smoke test → `:stable` |
+| `docker-compose.dev.yml` | Dev: mounts `./app`, image `:dev`, no rebuild per change |
 | `usage-stats/monitor.sh` | Logs Jetson resource usage to CSV |
 
 ## Run
     docker compose run --rm translator --url <URL> --targets de,it
+    docker compose -f docker-compose.dev.yml run --rm translator --url <URL> --targets de   # dev
+
+All options: README "Usage". Test: `scripts/smoke-test.sh --live`.
+
+## CLI contract (other programs rely on it; keep it stable)
+- Options as in the README; the program validates its own input.
+- Exit codes: `0` done, `2` invalid options, `1` failed.
+- Result files listed in `job.json` → `outputs`.
+- Changing any of this is a breaking change: bump the version accordingly.
+
+## Release
+`git tag vX.Y.Z` → `scripts/release.sh vX.Y.Z`. Only an image that passed the smoke test
+becomes `youtube-translator:stable`. Push the tag only after the release passed.
 
 ## Design rules
 - The repo stays generic and works on its own: no host names, IPs, tokens or
