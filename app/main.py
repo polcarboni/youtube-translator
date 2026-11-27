@@ -12,10 +12,19 @@ VIDEOS_ROOT = Path("/data/videos")
 logger = logging.getLogger("main")
 
 
+def output_name(value: str) -> str:
+    """Check --output-name: a plain file name, no folders."""
+    if "/" in value or "\\" in value or value in (".", ".."):
+        raise argparse.ArgumentTypeError(f"must be a name, not a path: {value!r}")
+    return value
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", required=True)
     parser.add_argument("--targets", required=True, help="Comma-separated, e.g. de,it")
+    parser.add_argument("--output-name", type=output_name,
+                        help="Output file name without extension (default: video title)")
     args = parser.parse_args()
     targets = args.targets.split(",")
 
@@ -40,7 +49,7 @@ def main():
     synthesize.run(ws, job, targets)
 
     logger.info("Assemble")
-    assemble.run(ws, job, targets)
+    assemble.run(ws, job, targets, args.output_name)
 
     logger.info("Done: %s", ws.root)
 

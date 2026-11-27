@@ -47,7 +47,7 @@ def build_dub(ws, lang: str, total_seconds: float) -> None:
         write_silence(out, int(total_seconds * rate) - position)
 
 
-def run(ws, job, targets):
+def run(ws, job, targets, output_name=None):
     src = job["source_lang"]
     targets = [t for t in targets if t != src]
     total = job.get("duration") or 0
@@ -79,7 +79,8 @@ def run(ws, job, targets):
     for i, (lang, _) in enumerate(subs):
         cmd += [f"-metadata:s:s:{i}", f"language={lang}"]
 
-    output = ws.root / f"{safe_filename(job.get('title', 'output'))}.mkv"
+    name = safe_filename(output_name or job.get("title", "output"))
+    output = ws.root / f"{name}.mkv"
     cmd.append(str(output))
     subprocess.run(cmd, check=True)
     logger.info("Output: %s", output)
