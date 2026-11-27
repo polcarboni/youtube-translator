@@ -5,6 +5,7 @@ import subprocess
 import wave
 import re
 
+from app.stages.translate import NLLB_CODES
 from app.utils.segments import read_jsonl
 
 logger = logging.getLogger("assemble")
@@ -45,6 +46,13 @@ def build_dub(ws, lang: str, total_seconds: float) -> None:
                 out.writeframes(clip.readframes(n))
             position = start + n
         write_silence(out, int(total_seconds * rate) - position)
+
+
+def track_language(lang: str) -> str:
+    """'de' -> 'deu': 3-letter code for track labels. MP4 drops 2-letter codes, MKV takes both."""
+    if lang == "ar":
+        return "ara"  # NLLB uses 'arb' (Standard Arabic); the track label code is 'ara'
+    return NLLB_CODES[lang][:3] if lang in NLLB_CODES else lang
 
 
 def probe_codec(path, stream: str) -> str:
@@ -103,12 +111,12 @@ def run(ws, job, targets, output_name=None, single_audio=False, fmt="mkv"):
 
     first_dub = 0
     if keep_original:
-        cmd += ["-metadata:s:a:0", f"language={src}", "-metadata:s:a:0", "title=Original"]
+        cmd += ["-metadata:s:a:0", f"language={track_language(src)}", "-metadata:s:a:0", "title=Original"]
         first_dub = 1
     for i, tgt in enumerate(targets, first_dub):
-        cmd += [f"-metadata:s:a:{i}", f"language={tgt}", f"-metadata:s:a:{i}", f"title={tgt} (dub)"]
+        cmd += [f"-metadata:s:a:{i}", f"language={track_language(tgt)}", f"-metadata:s:a:{i}", f"title={tgt} (dub)"]
     for i, (lang, _) in enumerate(subs):
-        cmd += [f"-metadata:s:s:{i}", f"language={lang}"]
+        cmd += [f"-metadata:s:s:{i}", f"language={track_language(lang)}"]
 
     name = safe_filename(output_name or job.get("title", "output"))
     output = ws.root / f"{name}.{fmt}"
