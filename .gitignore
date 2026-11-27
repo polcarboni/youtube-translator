@@ -8,3 +8,6 @@ build.log
 usage-stats/*.csv
 __pycache__/
 usage-stats/*.log
+# Private notes for Claude, not for the public repo
+CLAUDE.local.md
+handoff-prompt.md
