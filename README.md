@@ -67,13 +67,32 @@ Expected: `4.8.5 1 {... 'float16', 'int8_float16' ...}`
 
 ## Usage
 
-Example: translate a YouTube video to German (does not work yet):
+Translate a video (any site supported by yt-dlp) to German and Italian:
 
 ```bash
-docker compose run --rm translator "https://www.youtube.com/watch?v=i_WalEVJ-Hc" --target de
+docker compose run --rm translator --url "https://www.youtube.com/watch?v=<id>" --targets de,it
 ```
 
-Change `--target de` to the language you want.
+The result goes to `data/videos/<id>/`.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--url URL` | required | Video to translate |
+| `--targets de,it` | required | Languages to dub into, comma-separated |
+| `--output-name NAME` | video title | Output file name without extension (no folders) |
+| `--start TIME` / `--end TIME` | whole video | Only process this part, e.g. `90`, `1:30`, `1:02:30` |
+| `--fast-cut` | off | Cut at the nearest keyframe instead of exactly: much faster, may start a few seconds early |
+| `--single-audio` | off | One audio track only: the dub of the first target, no original audio |
+| `--format mkv\|mp4` | `mkv` | `mkv`: all tracks, any player. `mp4`: for browsers, subtitles as separate `.vtt` files |
+
+Settings that apply to every job (models, devices, ...) are in `config/default.env`.
+
+For development, `docker-compose.dev.yml` runs the code from `./app` directly, so code
+changes need no rebuild:
+
+```bash
+docker compose -f docker-compose.dev.yml run --rm translator --url ... --targets de
+```
 
 ## Gotchas
 - Ubuntu 22.04 ships CMake 3.22 and CTranslate2 needs >=3.24, so CMake is installed via pip.
