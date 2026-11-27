@@ -1,0 +1,7 @@
+faster-whisper
+yt-dlp[default]
+transformers
+sentencepiece
+protobuf
+onnxruntime==1.19.2
+piper-tts==1.2.0

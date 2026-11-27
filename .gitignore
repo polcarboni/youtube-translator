@@ -1,0 +1,9 @@
+data/
+# Downloaded models (large, re-downloaded automatically)
+models/
+# Local overrides, may hold secrets later
+.env
+# Build and measurement output
+build.log
+usage-stats/*.csv
+__pycache__/
