@@ -1,5 +1,6 @@
 import logging
 import math
+import subprocess
 from pathlib import Path
 
 import yt_dlp
@@ -24,7 +25,17 @@ def check_range(start: float, end: float | None, length: float | None):
     return start, end
 
 
-def run(url: str, videos_root: Path, start: float = 0.0, end: float | None = None) -> str:
+def probe_duration(path: Path) -> float:
+    """Length of a media file in seconds, as reported by ffprobe."""
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+        check=True, capture_output=True, text=True,
+    )
+    return float(out.stdout)
+
+
+def run(url: str, videos_root: Path, start: float = 0.0, end: float | None = None,
+        fast_cut: bool = False) -> str:
     """Download start..end of the video to <videos_root>/<id>/source.mp4, return the video id."""
     options = {
         # Prefer mp4 video + m4a audio; fall back to the best available
@@ -42,7 +53,8 @@ def run(url: str, videos_root: Path, start: float = 0.0, end: float | None = Non
         start, end = check_range(start, end, length)
         if start > 0 or end != length:  # only part of the video
             ydl.params["download_ranges"] = download_range_func(None, [(start, end or math.inf)])
-            ydl.params["force_keyframes_at_cuts"] = True  # cut exactly at start/end
+            # Exact cut re-encodes the clip (slow); fast cut copies it from the nearest keyframe
+            ydl.params["force_keyframes_at_cuts"] = not fast_cut
         ydl.process_ie_result(info, download=True)
 
     video_id = info["id"]
@@ -52,7 +64,11 @@ def run(url: str, videos_root: Path, start: float = 0.0, end: float | None = Non
     job["title"] = info.get("title", video_id)
     job["start"] = start
     job["end"] = end
-    job["duration"] = end - start if end is not None else None  # length of the clip
+    # Length of the clip. A fast cut starts at a keyframe, so measure the real file.
+    if fast_cut:
+        job["duration"] = probe_duration(ws.source_video)
+    else:
+        job["duration"] = end - start if end is not None else None
 
     logger.info("Downloaded '%s' -> %s", job["title"], ws.source_video)
     return video_id

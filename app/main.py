@@ -40,6 +40,9 @@ def main():
                         help="Where to stop, e.g. 120 or 2:00 (default: end of the video)")
     parser.add_argument("--single-audio", action="store_true",
                         help="Only one audio track: the dub of the first --targets language, no original audio")
+    parser.add_argument("--fast-cut", action="store_true",
+                        help="Cut at the nearest keyframe instead of exactly: much faster, "
+                             "but the clip may start a few seconds early")
     args = parser.parse_args()
     if args.end is not None and args.end <= args.start:
         parser.error(f"--end ({args.end:g}s) must be after --start ({args.start:g}s)")
@@ -53,7 +56,7 @@ def main():
 
     logger.info("Download")
     try:
-        video_id = download.run(args.url, VIDEOS_ROOT, args.start, args.end)
+        video_id = download.run(args.url, VIDEOS_ROOT, args.start, args.end, args.fast_cut)
     except ValueError as e:  # range doesn't fit the video
         parser.error(str(e))
 
