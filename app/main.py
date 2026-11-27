@@ -38,12 +38,18 @@ def main():
                         help="Where to start, e.g. 90 or 1:30 (default: start of the video)")
     parser.add_argument("--end", type=time_value,
                         help="Where to stop, e.g. 120 or 2:00 (default: end of the video)")
+    parser.add_argument("--single-audio", action="store_true",
+                        help="Only one audio track: the dub of the first --targets language, no original audio")
     args = parser.parse_args()
     if args.end is not None and args.end <= args.start:
         parser.error(f"--end ({args.end:g}s) must be after --start ({args.start:g}s)")
     targets = args.targets.split(",")
 
     setup_logging()
+
+    if args.single_audio and len(targets) > 1:
+        logger.warning("--single-audio: using '%s', ignoring %s", targets[0], ", ".join(targets[1:]))
+        targets = targets[:1]
 
     logger.info("Download")
     try:
@@ -67,7 +73,7 @@ def main():
     synthesize.run(ws, job, targets)
 
     logger.info("Assemble")
-    assemble.run(ws, job, targets, args.output_name)
+    assemble.run(ws, job, targets, args.output_name, args.single_audio)
 
     logger.info("Done: %s", ws.root)
 

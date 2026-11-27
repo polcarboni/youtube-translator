@@ -47,9 +47,12 @@ def build_dub(ws, lang: str, total_seconds: float) -> None:
         write_silence(out, int(total_seconds * rate) - position)
 
 
-def run(ws, job, targets, output_name=None):
+def run(ws, job, targets, output_name=None, single_audio=False):
     src = job["source_lang"]
     targets = [t for t in targets if t != src]
+    # Keep the original audio unless --single-audio. Exception: if the only target is the
+    # source language there's no dub, so the original is the one track.
+    keep_original = not single_audio or not targets
     total = job.get("duration") or 0
 
     for tgt in targets:
@@ -64,17 +67,24 @@ def run(ws, job, targets, output_name=None):
     for _, path in subs:
         cmd += ["-i", str(path)]
 
-    cmd += ["-map", "0:v", "-map", "0:a"]
+    cmd += ["-map", "0:v"]
+    if keep_original:
+        cmd += ["-map", "0:a"]
     for i in range(len(targets)):
         cmd += ["-map", f"{1 + i}:a"]
     for i in range(len(subs)):
         cmd += ["-map", f"{1 + len(targets) + i}:s"]
 
-    # Copy video and original audio, encode dubs to AAC
-    cmd += ["-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-c:a:0", "copy", "-c:s", "srt"]
+    # Copy video (and original audio if kept), encode dubs to AAC
+    cmd += ["-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-c:s", "srt"]
+    if keep_original:
+        cmd += ["-c:a:0", "copy"]
 
-    cmd += ["-metadata:s:a:0", f"language={src}", "-metadata:s:a:0", "title=Original"]
-    for i, tgt in enumerate(targets, 1):
+    first_dub = 0
+    if keep_original:
+        cmd += ["-metadata:s:a:0", f"language={src}", "-metadata:s:a:0", "title=Original"]
+        first_dub = 1
+    for i, tgt in enumerate(targets, first_dub):
         cmd += [f"-metadata:s:a:{i}", f"language={tgt}", f"-metadata:s:a:{i}", f"title={tgt} (dub)"]
     for i, (lang, _) in enumerate(subs):
         cmd += [f"-metadata:s:s:{i}", f"language={lang}"]
