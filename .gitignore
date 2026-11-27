@@ -7,3 +7,4 @@ models/
 build.log
 usage-stats/*.csv
 __pycache__/
+usage-stats/*.log
