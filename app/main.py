@@ -4,6 +4,7 @@ from pathlib import Path
 
 from app.job import Job
 from app.utils.logging_setup import setup_logging
+from app.utils.timefmt import parse_time
 from app.workspace import Workspace
 from app.stages import download, transcribe, segment, translate, synthesize, assemble
 
@@ -19,13 +20,27 @@ def output_name(value: str) -> str:
     return value
 
 
+def time_value(value: str) -> float:
+    """Check --start / --end: a time like 90, 1:30 or 1:02:30."""
+    try:
+        return parse_time(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a time: {value!r} (use 90, 1:30 or 1:02:30)")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", required=True)
     parser.add_argument("--targets", required=True, help="Comma-separated, e.g. de,it")
     parser.add_argument("--output-name", type=output_name,
                         help="Output file name without extension (default: video title)")
+    parser.add_argument("--start", type=time_value, default=0.0,
+                        help="Where to start, e.g. 90 or 1:30 (default: start of the video)")
+    parser.add_argument("--end", type=time_value,
+                        help="Where to stop, e.g. 120 or 2:00 (default: end of the video)")
     args = parser.parse_args()
+    if args.end is not None and args.end <= args.start:
+        parser.error(f"--end ({args.end:g}s) must be after --start ({args.start:g}s)")
     targets = args.targets.split(",")
 
     setup_logging()
