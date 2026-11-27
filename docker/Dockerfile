@@ -31,8 +31,15 @@ RUN cmake .. -GNinja \
 RUN ninja -j2
 RUN ninja install && ldconfig
 
+# --- Python 3.11 (yt-dlp >= 2026.11 needs it; Ubuntu 22.04 only ships 3.10) ---
+# Placed after the CTranslate2 build so its long compile stays cached.
+RUN apt-get update && apt-get install -y --no-install-recommends software-properties-common gpg-agent \
+ && add-apt-repository -y ppa:deadsnakes/ppa \
+ && apt-get update && apt-get install -y --no-install-recommends python3.11 python3.11-dev python3.11-venv \
+ && rm -rf /var/lib/apt/lists/*
+
 # --- Python environment and bindings ---
-RUN python3 -m venv /opt/venv
+RUN python3.11 -m venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH
 
 WORKDIR /opt/CTranslate2/python
