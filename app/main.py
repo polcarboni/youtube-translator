@@ -43,6 +43,9 @@ def main():
     parser.add_argument("--fast-cut", action="store_true",
                         help="Cut at the nearest keyframe instead of exactly: much faster, "
                              "but the clip may start a few seconds early")
+    parser.add_argument("--format", choices=["mkv", "mp4"], default="mkv",
+                        help="Output file format: mkv (all tracks, any player) or "
+                             "mp4 (for browsers, subtitles as separate .vtt files)")
     args = parser.parse_args()
     if args.end is not None and args.end <= args.start:
         parser.error(f"--end ({args.end:g}s) must be after --start ({args.start:g}s)")
@@ -76,7 +79,7 @@ def main():
     synthesize.run(ws, job, targets)
 
     logger.info("Assemble")
-    assemble.run(ws, job, targets, args.output_name, args.single_audio)
+    assemble.run(ws, job, targets, args.output_name, args.single_audio, args.format)
 
     logger.info("Done: %s", ws.root)
 

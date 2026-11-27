@@ -47,7 +47,9 @@ def build_dub(ws, lang: str, total_seconds: float) -> None:
         write_silence(out, int(total_seconds * rate) - position)
 
 
-def run(ws, job, targets, output_name=None, single_audio=False):
+def run(ws, job, targets, output_name=None, single_audio=False, fmt="mkv"):
+    if fmt != "mkv":
+        raise NotImplementedError(f"--format {fmt} is not supported yet")
     src = job["source_lang"]
     targets = [t for t in targets if t != src]
     # Keep the original audio unless --single-audio. Exception: if the only target is the
