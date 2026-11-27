@@ -1,0 +1,23 @@
+# Development setup: runs the code from ./app directly, no rebuild per change.
+# Usage:
+#   docker compose -f docker-compose.dev.yml run --rm translator --url <URL> --targets de
+name: youtube-translator-dev
+
+services:
+  translator:
+    image: youtube-translator:dev
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+
+    volumes:
+      - ./app:/app/app:ro    # live code: edits are used on the next run
+      - ./data:/data
+      - ./config:/config
+
+    env_file:
+      - config/default.env
+
+    runtime: nvidia
+    network_mode: host
+    working_dir: /app
