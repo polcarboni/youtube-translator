@@ -1,8 +1,8 @@
 services:
   translator:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
+    # Always the released image that passed the smoke test (scripts/release.sh).
+    # No build: here, or compose would build and use its own untested image.
+    image: youtube-translator:stable
 
     volumes:
       - ./data:/data
