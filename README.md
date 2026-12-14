@@ -15,6 +15,10 @@ Tested on:
 - CTranslate2 4.9.0 built from source (CUDA arch 87), CMake from pip (>=3.27,<4)
 - ffmpeg 4.4.2 (Ubuntu apt), yt-dlp 2026.11.23
 
+> 🚧 **Work in progress:** built for my own use, so it only runs on the hardware above.
+> Planned: generic builds for other devices, and an option to use hosted services instead
+> of self-hosting (needs your own API keys, may cost money).
+
 # Installation
 
 ### 1. Docker runtime (host)
