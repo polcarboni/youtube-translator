@@ -64,7 +64,7 @@ CTranslate2 sees the GPU in our image:
 docker run --rm youtube-translator python -c "import ctranslate2 as c; print(c.__version__, c.get_cuda_device_count(), c.get_supported_compute_types('cuda'))"
 ```
 
-Expected: `4.8.5 1 {... 'float16', 'int8_float16' ...}`
+Expected: `4.9.0 1 {... 'float16', 'int8_float16' ...}`
 
 
 ## Usage
@@ -127,3 +127,15 @@ unavailable). The produced files are listed in `data/videos/<id>/job.json` under
 
 ## Not tested yet
 - Other JetPack versions or other Jetson models (Orin Nano/AGX may need a different `CMAKE_CUDA_ARCHITECTURES`, 87 is for Orin)
+
+## License
+
+The code in this repository is under the [MIT License](LICENSE).
+
+The models it downloads at runtime have their own licenses, check them before use:
+- NLLB-200 (translation): CC-BY-NC 4.0, **non-commercial use only**
+- Whisper / faster-whisper (transcription): MIT
+- Piper voices (speech): differs per voice, see each voice's model card
+
+Only download and translate videos you have the right to use, and respect the terms of
+the site they come from.
