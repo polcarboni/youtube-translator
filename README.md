@@ -17,7 +17,7 @@ Tested on:
 
 > 🚧 **Work in progress:** built for my own use, so it only runs on the hardware above.
 > Planned: generic builds for other devices, and an option to use hosted services instead
-> of self-hosting (needs your own API keys, may cost money).
+> of self-hosting (needs your own API keys).
 
 # Installation
 
