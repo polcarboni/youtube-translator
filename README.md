@@ -43,11 +43,21 @@ docker info | grep -i "default runtime"
 This way containers (and `docker build`) get CUDA support without passing `--runtime nvidia` every time.
 
 ### 2. Build
-Make sure there is swap available (`free -h`), because the CTranslate2 compile is heavy (`ninja -j2`). Build from the project root:
+Make sure there is swap available (`free -h`), because the CTranslate2 compile is heavy (`ninja -j2`).
+
+Recommended: build a tagged release, which also runs the smoke test (see [Releases](#releases)):
 
 ```bash
-docker build -f docker/Dockerfile -t youtube-translator .
+scripts/release.sh v0.1.0
 ```
+
+Or build by hand from the project root (no test):
+
+```bash
+docker build -f docker/Dockerfile -t youtube-translator:stable .
+```
+
+`docker compose` always runs `youtube-translator:stable`.
 
 ## Testing
 
@@ -61,7 +71,7 @@ docker run --rm -it nvcr.io/nvidia/l4t-jetpack:r36.4.0 \
 CTranslate2 sees the GPU in our image:
 
 ```bash
-docker run --rm youtube-translator python -c "import ctranslate2 as c; print(c.__version__, c.get_cuda_device_count(), c.get_supported_compute_types('cuda'))"
+docker run --rm --entrypoint python youtube-translator:stable -c "import ctranslate2 as c; print(c.__version__, c.get_cuda_device_count(), c.get_supported_compute_types('cuda'))"
 ```
 
 Expected: `4.9.0 1 {... 'float16', 'int8_float16' ...}`
